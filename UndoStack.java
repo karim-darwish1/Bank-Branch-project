@@ -10,31 +10,43 @@ public class UndoStack {
 
     /** Returns false if the stack is full. */
     public boolean push(Transaction t) {
-        // TODO
-        return false;
+        if (t == null || isFull()) return false;
+        items[++top] = t;
+        return true;
     }
 
     /** Removes and returns the most recent transaction, or null if empty. */
     public Transaction pop() {
-        // TODO
-        return null;
+        if (isEmpty()) return null;
+        Transaction t = items[top];
+        items[top--] = null; // clear the slot
+        return t;
     }
 
     /** Returns the most recent transaction without removing it, or null. */
     public Transaction peek() {
-        // TODO
-        return null;
+        if (isEmpty()) return null;
+        return items[top];
     }
 
     /** True if any transaction in the stack belongs to this account. */
     public boolean contains(int accountNo) {
-        // TODO
+        for (int i = 0; i <= top; i++) {
+            if (items[i].getAccountNo() == accountNo) return true;
+        }
         return false;
     }
 
     public int count() { return top + 1; }
 
     public void display() {
-        // TODO: print from newest to oldest
+        if (isEmpty()) {
+            System.out.println("Undo history is empty.");
+            return;
+        }
+        System.out.println("Undo history (newest -> oldest):");
+        for (int i = top; i >= 0; i--) {
+            System.out.println("  " + items[i]);
+        }
     }
 }
