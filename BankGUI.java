@@ -252,7 +252,9 @@ public class BankGUI {
         JPanel card = createCard();
         card.add(createHeading("Teller Queue", "Requests are displayed in first-in, first-out order"));
         addActionButton(card, "Serve Next Customer", BLUE, () -> showResult(bank.serveNext()));
-        card.add(new JScrollPane(createTable(queueModel)));
+        JTable queueTable = createTable(queueModel);
+        queueTable.setAutoCreateRowSorter(false);
+        card.add(new JScrollPane(queueTable));
         page.add(card);
         return page;
     }
