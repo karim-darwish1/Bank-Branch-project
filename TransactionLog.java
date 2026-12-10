@@ -49,6 +49,11 @@ public class TransactionLog {
         return count;
     }
     public int count() { return size; }
+    public Transaction[] toArray() {
+        Transaction[] result = new Transaction[size];
+        for (int i = 0; i < size; i++) result[i] = items[i];
+        return result;
+    }
     public void display() {
         if (size == 0) { System.out.println("No transactions."); return; }
         for (int i = 0; i < size; i++) System.out.println(items[i]);

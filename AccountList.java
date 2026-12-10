@@ -51,6 +51,15 @@ public class AccountList {
 
     public int count() { return size; }
 
+    /** Returns a snapshot array for tables and reports; storage remains a linked list. */
+    public Account[] toArray() {
+        Account[] result = new Account[size];
+        int index = 0;
+        for (AccountNode current = head; current != null; current = current.next)
+            result[index++] = current.data;
+        return result;
+    }
+
     public String toDisplayString() {
         if (head == null) return "No accounts.";
         StringBuilder result = new StringBuilder("Account No | Holder Name | Balance\n");
