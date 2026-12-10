@@ -1,6 +1,8 @@
 // Team members: (1) Name - ID  (2) Name - ID  (3) Name - ID  (4) Name - ID  (5) Name - ID  (6) Name - ID  (7) Name - ID
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import javax.swing.BorderFactory;
@@ -10,175 +12,463 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
-/** Simple Swing screens that call Bank for every banking operation. */
+/** A Swing dashboard that sends every operation to the existing Bank class. */
 public class BankGUI {
+    private static final Color NAVY = new Color(10, 22, 40);
+    private static final Color NAVY_LIGHT = new Color(18, 34, 68);
+    private static final Color BLUE = new Color(30, 77, 140);
+    private static final Color PAGE_BACKGROUND = new Color(240, 242, 245);
+    private static final Color TEXT = new Color(26, 43, 74);
+    private static final Color MUTED = new Color(107, 122, 153);
+
     private final Bank bank = new Bank();
-    private final DefaultTableModel accountModel = new DefaultTableModel(
-            new Object[]{"Account No", "Holder Name", "Balance"}, 0) {
-        @Override public boolean isCellEditable(int row, int column) { return false; }
-    };
-    private final DefaultTableModel transactionModel = new DefaultTableModel(
-            new Object[]{"Transaction No", "Account No", "Type", "Amount", "Status"}, 0) {
-        @Override public boolean isCellEditable(int row, int column) { return false; }
-    };
-    private JLabel statusLabel;
+    private final CardLayout pageLayout = new CardLayout();
+    private final JPanel pages = new JPanel(pageLayout);
+    private final JLabel pageTitle = new JLabel("Dashboard");
+    private final JLabel breadcrumb = new JLabel("Bank Branch / Overview");
+    private final JLabel status = new JLabel("Ready");
+
+    private final DefaultTableModel accountModel = createTableModel(
+            "Account No", "Holder Name", "Balance (EGP)");
+    private final DefaultTableModel queueModel = createTableModel(
+            "Position", "Account No", "Request", "Amount (EGP)");
+    private final DefaultTableModel transactionModel = createTableModel(
+            "Transaction No", "Account No", "Type", "Amount (EGP)", "Status");
+    private final DefaultTableModel recentModel = createTableModel(
+            "Transaction No", "Account No", "Type", "Amount (EGP)", "Status");
+
+    private final JLabel[] statistics = new JLabel[4];
+    private JLabel branchDetails;
+    private JTable accountTable;
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new BankGUI().show());
+        SwingUtilities.invokeLater(() -> new BankGUI().showWindow());
     }
 
-    private void show() {
+    private void showWindow() {
         JFrame frame = new JFrame("Bank Branch System");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(850, 560);
+        frame.setMinimumSize(new Dimension(1000, 680));
+        frame.setSize(1240, 800);
         frame.setLocationRelativeTo(null);
+        frame.setLayout(new BorderLayout());
 
-        JLabel title = new JLabel("  BANK BRANCH SYSTEM     Simple branch dashboard");
-        title.setOpaque(true);
-        title.setBackground(new Color(10, 22, 40));
-        title.setForeground(Color.WHITE);
-        title.setFont(new Font("SansSerif", Font.BOLD, 18));
-        title.setBorder(BorderFactory.createEmptyBorder(16, 12, 16, 12));
+        pages.setBackground(PAGE_BACKGROUND);
+        pages.add(createDashboardPage(), "dashboard");
+        pages.add(createAccountsPage(), "accounts");
+        pages.add(createQueuePage(), "queue");
+        pages.add(createTransactionsPage(), "transactions");
 
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Admin", adminScreen());
-        tabs.addTab("Customer", customerScreen());
-        statusLabel = new JLabel("Ready");
-        statusLabel.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        frame.add(createSidebar(), BorderLayout.WEST);
+        frame.add(createHeader(), BorderLayout.NORTH);
+        frame.add(pages, BorderLayout.CENTER);
 
-        frame.add(title, BorderLayout.NORTH);
-        frame.add(tabs, BorderLayout.CENTER);
-        frame.add(statusLabel, BorderLayout.SOUTH);
+        status.setForeground(MUTED);
+        status.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        status.setBorder(BorderFactory.createEmptyBorder(8, 18, 8, 18));
+        frame.add(status, BorderLayout.SOUTH);
+
         refreshTables();
         frame.setVisible(true);
     }
 
-    private JPanel adminScreen() {
-        JPanel screen = new JPanel(new BorderLayout(8, 8));
-        JPanel actions = new JPanel(new GridLayout(2, 3, 8, 8));
-        actions.setBorder(BorderFactory.createEmptyBorder(12, 12, 4, 12));
-        addButton(actions, "Open account", this::openAccount);
-        addButton(actions, "Close account", this::closeAccount);
-        addButton(actions, "Serve next", () -> showResult(bank.serveNext()));
-        addButton(actions, "Undo", () -> showResult(bank.undo()));
-        addButton(actions, "Dashboard", () -> showResult(bank.dashboard()));
-        addButton(actions, "Refresh accounts", this::refreshTables);
-        JTable accountTable = new JTable(accountModel);
-        screen.add(actions, BorderLayout.NORTH);
-        screen.add(new JScrollPane(accountTable), BorderLayout.CENTER);
-        return screen;
+    private JPanel createSidebar() {
+        JPanel sidebar = new JPanel(new BorderLayout());
+        sidebar.setBackground(NAVY);
+        sidebar.setPreferredSize(new Dimension(235, 0));
+
+        JLabel brand = new JLabel("  BANK BRANCH\n  BRANCH MANAGEMENT");
+        brand.setOpaque(true);
+        brand.setBackground(NAVY_LIGHT);
+        brand.setForeground(Color.WHITE);
+        brand.setFont(new Font("SansSerif", Font.BOLD, 16));
+        brand.setBorder(BorderFactory.createEmptyBorder(22, 12, 22, 8));
+        sidebar.add(brand, BorderLayout.NORTH);
+
+        JPanel navigation = new JPanel(new GridLayout(0, 1));
+        navigation.setBackground(NAVY);
+        addSection(navigation, "OVERVIEW");
+        addNavigationButton(navigation, "Dashboard", "dashboard", "Dashboard",
+                "Bank Branch / Overview");
+        addSection(navigation, "BRANCH OPERATIONS");
+        addNavigationButton(navigation, "Open Account", null, null, null, this::openAccount);
+        addNavigationButton(navigation, "Account List", "accounts", "Account List",
+                "Bank Branch / Accounts");
+        addNavigationButton(navigation, "Teller Queue", "queue", "Teller Queue",
+                "Bank Branch / Customer Requests");
+        addNavigationButton(navigation, "Deposit Request", null, null, null,
+                () -> joinTellerLine(Request.DEPOSIT));
+        addNavigationButton(navigation, "Withdraw Request", null, null, null,
+                () -> joinTellerLine(Request.WITHDRAW));
+        addNavigationButton(navigation, "Check Balance", null, null, null, this::checkBalance);
+        addNavigationButton(navigation, "Serve Next Customer", null, null, null,
+                () -> showResult(bank.serveNext()));
+        addSection(navigation, "HISTORY");
+        addNavigationButton(navigation, "Transaction History", "transactions",
+                "Transaction History", "Bank Branch / Transactions");
+        addNavigationButton(navigation, "Find Transaction", null, null, null,
+                this::findTransaction);
+        sidebar.add(new JScrollPane(navigation), BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new GridLayout(0, 1));
+        footer.setBackground(NAVY);
+        JLabel footerText = new JLabel("  Data Structures Project");
+        footerText.setForeground(new Color(190, 200, 220));
+        footer.add(footerText);
+        addNavigationButton(footer, "Undo Last Transaction", null, null, null,
+                () -> showResult(bank.undo()));
+        sidebar.add(footer, BorderLayout.SOUTH);
+        return sidebar;
     }
 
-    private JPanel customerScreen() {
-        JPanel screen = new JPanel(new BorderLayout(8, 8));
-        JPanel actions = new JPanel(new GridLayout(1, 3, 8, 8));
-        actions.setBorder(BorderFactory.createEmptyBorder(12, 12, 4, 12));
-        addButton(actions, "Join teller line", this::joinLine);
-        addButton(actions, "Check balance", this::checkBalance);
-        addButton(actions, "Find transaction", this::findTransaction);
-        JTable transactionTable = new JTable(transactionModel);
-        screen.add(actions, BorderLayout.NORTH);
-        screen.add(new JScrollPane(transactionTable), BorderLayout.CENTER);
-        return screen;
+    private void addSection(JPanel panel, String text) {
+        JLabel label = new JLabel("  " + text);
+        label.setForeground(MUTED);
+        label.setFont(new Font("SansSerif", Font.BOLD, 10));
+        label.setBorder(BorderFactory.createEmptyBorder(15, 10, 5, 5));
+        panel.add(label);
     }
 
-    private void openAccount() {
-        String name = askText("Customer name:");
-        if (name != null) showResult(bank.openAccount(name));
+    private void addNavigationButton(JPanel panel, String text, String page,
+            String title, String path) {
+        addNavigationButton(panel, text, page, title, path, null);
     }
 
-    private void closeAccount() {
-        Integer number = askPositive("Account number:");
-        if (number != null) showResult(bank.closeAccount(number));
+    private void addNavigationButton(JPanel panel, String text, String page,
+            String title, String path, Runnable action) {
+        JButton button = new JButton("  " + text);
+        button.setHorizontalAlignment(SwingConstants.LEFT);
+        button.setForeground(new Color(220, 228, 240));
+        button.setBackground(NAVY);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 8));
+        button.addActionListener(event -> {
+            if (page != null) showPage(page, title, path);
+            else action.run();
+        });
+        panel.add(button);
     }
 
-    private void joinLine() {
-        Integer accountNo = askPositive("Account number:");
-        if (accountNo == null) return;
-        Object[] types = {"Deposit", "Withdraw"};
-        int choice = JOptionPane.showOptionDialog(null, "Choose request type", "Join teller line",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, types, types[0]);
-        if (choice < 0) return;
-        Integer amount = askPositive("Amount (positive whole number):");
-        if (amount == null) return;
-        int type = choice == 0 ? Request.DEPOSIT : Request.WITHDRAW;
-        showResult(bank.joinLine(accountNo, type, amount));
+    private JPanel createHeader() {
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(Color.WHITE);
+        header.setBorder(BorderFactory.createEmptyBorder(13, 24, 13, 24));
+
+        JPanel titles = new JPanel(new GridLayout(2, 1));
+        titles.setOpaque(false);
+        pageTitle.setFont(new Font("SansSerif", Font.BOLD, 19));
+        pageTitle.setForeground(TEXT);
+        breadcrumb.setForeground(MUTED);
+        titles.add(pageTitle);
+        titles.add(breadcrumb);
+        header.add(titles, BorderLayout.WEST);
+
+        JLabel branchTag = new JLabel("LOCAL BRANCH");
+        branchTag.setForeground(BLUE);
+        branchTag.setFont(new Font("SansSerif", Font.BOLD, 11));
+        header.add(branchTag, BorderLayout.EAST);
+        return header;
     }
 
-    private void checkBalance() {
-        Integer accountNo = askPositive("Account number:");
-        if (accountNo != null) showResult(bank.checkBalance(accountNo));
-    }
+    private JPanel createDashboardPage() {
+        JPanel page = createPagePanel();
 
-    private void findTransaction() {
-        Object[] methods = {"By account number", "By transaction number"};
-        int method = JOptionPane.showOptionDialog(null, "Choose search method", "Find transaction",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, methods, methods[0]);
-        if (method < 0) return;
-        Integer number = askPositive(method == 0 ? "Account number:" : "Transaction number:");
-        if (number == null) return;
-        transactionModel.setRowCount(0);
-        if (method == 0) {
-            Transaction[] results = bank.log.searchByAccount(number);
-            for (int i = 0; i < results.length; i++) addTransactionRow(results[i]);
-            showResult(results.length == 0 ? "Not found" : results.length + " transaction(s) found");
-        } else {
-            Transaction result = bank.log.searchByTransactionNo(number);
-            if (result == null) showResult("Not found. Comparisons: " + bank.log.getLastComparisons());
-            else {
-                addTransactionRow(result);
-                showResult("Transaction found. Comparisons: " + bank.log.getLastComparisons());
-            }
+        JPanel welcome = new JPanel(new BorderLayout());
+        welcome.setBackground(NAVY);
+        welcome.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
+        JLabel welcomeText = new JLabel("<html><b style='font-size:18px;color:white'>"
+                + "Welcome to Bank Branch</b><br><span style='color:#A8B8D8'>"
+                + "Manage accounts and serve customer requests from one place."
+                + "</span></html>");
+        welcome.add(welcomeText, BorderLayout.WEST);
+        page.add(welcome);
+
+        JPanel stats = new JPanel(new GridLayout(1, 4, 14, 0));
+        stats.setOpaque(false);
+        String[] captions = {"Total Accounts", "Customers Waiting", "Transactions",
+            "Total Balance (EGP)"};
+        for (int i = 0; i < statistics.length; i++) {
+            JPanel card = createCard();
+            statistics[i] = new JLabel("0");
+            statistics[i].setFont(new Font("SansSerif", Font.BOLD, 23));
+            statistics[i].setForeground(TEXT);
+            JLabel caption = new JLabel(captions[i]);
+            caption.setForeground(MUTED);
+            card.add(statistics[i]);
+            card.add(caption);
+            stats.add(card);
         }
+        page.add(stats);
+
+        branchDetails = new JLabel();
+        branchDetails.setOpaque(true);
+        branchDetails.setBackground(Color.WHITE);
+        branchDetails.setBorder(BorderFactory.createEmptyBorder(15, 18, 15, 18));
+        page.add(branchDetails);
+
+        JPanel lower = new JPanel(new GridLayout(1, 2, 18, 0));
+        lower.setOpaque(false);
+
+        JPanel quickActions = createCard();
+        quickActions.add(createHeading("Quick Actions", "Frequently used branch operations"));
+        addActionButton(quickActions, "Open Account", BLUE, this::openAccount);
+        addActionButton(quickActions, "Deposit Request", new Color(26, 122, 74),
+                () -> joinTellerLine(Request.DEPOSIT));
+        addActionButton(quickActions, "Withdraw Request", new Color(190, 130, 20),
+                () -> joinTellerLine(Request.WITHDRAW));
+        addActionButton(quickActions, "Serve Next Customer", new Color(112, 48, 150),
+                () -> showResult(bank.serveNext()));
+
+        JPanel recentCard = createCard();
+        recentCard.add(createHeading("Recent Transactions", "Latest branch activity"));
+        JTable recentTable = createTable(recentModel);
+        recentCard.add(new JScrollPane(recentTable));
+        lower.add(quickActions);
+        lower.add(recentCard);
+        page.add(lower);
+        return page;
     }
 
-    private String askText(String prompt) {
-        String value = JOptionPane.showInputDialog(null, prompt);
-        return value == null ? null : value.trim();
+    private JPanel createAccountsPage() {
+        JPanel page = createPagePanel();
+        JPanel card = createCard();
+        card.add(createHeading("Accounts", "All open accounts at this branch"));
+        addActionButton(card, "Open Account", BLUE, this::openAccount);
+        addActionButton(card, "Close Selected Account", new Color(90, 105, 130),
+                this::closeSelectedAccount);
+        accountTable = createTable(accountModel);
+        card.add(new JScrollPane(accountTable));
+        page.add(card);
+        return page;
     }
 
-    private Integer askPositive(String prompt) {
-        String value = askText(prompt);
-        if (value == null) return null;
-        try {
-            int number = Integer.parseInt(value);
-            if (number > 0) return number;
-        } catch (NumberFormatException ignored) { }
-        showResult("Please enter a positive whole number.");
-        return null;
+    private JPanel createQueuePage() {
+        JPanel page = createPagePanel();
+        JPanel card = createCard();
+        card.add(createHeading("Teller Queue", "Requests are displayed in first-in, first-out order"));
+        addActionButton(card, "Serve Next Customer", BLUE, () -> showResult(bank.serveNext()));
+        card.add(new JScrollPane(createTable(queueModel)));
+        page.add(card);
+        return page;
     }
 
-    private void refreshTables() {
-        accountModel.setRowCount(0);
-        Account[] accounts = bank.accounts.toArray();
-        for (int i = 0; i < accounts.length; i++) {
-            Account account = accounts[i];
-            accountModel.addRow(new Object[]{account.getAccountNo(), account.getHolderName(), account.getBalance()});
-        }
-        transactionModel.setRowCount(0);
-        Transaction[] transactions = bank.log.toArray();
-        for (int i = 0; i < transactions.length; i++) addTransactionRow(transactions[i]);
+    private JPanel createTransactionsPage() {
+        JPanel page = createPagePanel();
+        JPanel card = createCard();
+        card.add(createHeading("Transaction History", "Completed and reversed transactions"));
+        addActionButton(card, "Find Transaction", BLUE, this::findTransaction);
+        card.add(new JScrollPane(createTable(transactionModel)));
+        page.add(card);
+        return page;
     }
 
-    private void addTransactionRow(Transaction transaction) {
-        transactionModel.addRow(new Object[]{transaction.getTransactionNo(), transaction.getAccountNo(),
-                transaction.typeName(), transaction.getAmount(), transaction.getStatus()});
+    private JPanel createPagePanel() {
+        JPanel panel = new JPanel(new GridLayout(0, 1, 0, 16));
+        panel.setBackground(PAGE_BACKGROUND);
+        panel.setBorder(BorderFactory.createEmptyBorder(22, 24, 22, 24));
+        return panel;
     }
 
-    private void addButton(JPanel panel, String label, Runnable action) {
-        JButton button = new JButton(label);
+    private JPanel createCard() {
+        JPanel panel = new JPanel(new GridLayout(0, 1, 0, 9));
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(220, 226, 237)),
+                BorderFactory.createEmptyBorder(16, 18, 16, 18)));
+        return panel;
+    }
+
+    private JLabel createHeading(String title, String subtitle) {
+        return new JLabel("<html><b style='font-size:14px;color:#1A2B4A'>" + title
+                + "</b><br><span style='color:#6B7A99'>" + subtitle + "</span></html>");
+    }
+
+    private JTable createTable(DefaultTableModel model) {
+        JTable table = new JTable(model);
+        table.setRowHeight(30);
+        table.setForeground(TEXT);
+        table.setAutoCreateRowSorter(true);
+        table.getTableHeader().setBackground(new Color(248, 249, 252));
+        table.getTableHeader().setForeground(MUTED);
+        return table;
+    }
+
+    private void addActionButton(JPanel panel, String text, Color color, Runnable action) {
+        JButton button = new JButton(text);
+        button.setBackground(color);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
         button.addActionListener(event -> action.run());
         panel.add(button);
     }
 
-    private void showResult(String message) {
-        JOptionPane.showMessageDialog(null, message, "Bank Branch System", JOptionPane.INFORMATION_MESSAGE);
-        if (statusLabel != null) statusLabel.setText(message.replace('\n', ' '));
+    private DefaultTableModel createTableModel(String... columns) {
+        return new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+    }
+
+    private void showPage(String page, String title, String path) {
+        pageTitle.setText(title);
+        breadcrumb.setText(path);
+        pageLayout.show(pages, page);
         refreshTables();
     }
+
+    private void refreshTables() {
+        accountModel.setRowCount(0);
+        Account[] allAccounts = bank.accounts.toArray();
+        for (int i = 0; i < allAccounts.length; i++) {
+            Account account = allAccounts[i];
+            accountModel.addRow(new Object[]{account.getAccountNo(), account.getHolderName(),
+                account.getBalance()});
+        }
+
+        queueModel.setRowCount(0);
+        Request[] waiting = bank.line.toArray();
+        for (int i = 0; i < waiting.length; i++) {
+            Request request = waiting[i];
+            queueModel.addRow(new Object[]{i + 1, request.getAccountNo(), request.typeName(),
+                request.getAmount()});
+        }
+
+        transactionModel.setRowCount(0);
+        recentModel.setRowCount(0);
+        Transaction[] allTransactions = bank.log.toArray();
+        int recentStart = Math.max(0, allTransactions.length - 5);
+        for (int i = 0; i < allTransactions.length; i++) {
+            addTransactionRow(transactionModel, allTransactions[i]);
+            if (i >= recentStart) addTransactionRow(recentModel, allTransactions[i]);
+        }
+
+        if (statistics[0] != null) {
+            statistics[0].setText(String.valueOf(bank.accounts.count()));
+            statistics[1].setText(String.valueOf(bank.line.count()));
+            statistics[2].setText(String.valueOf(bank.log.count()));
+            statistics[3].setText(String.valueOf(bank.accounts.getTotalMoney()));
+        }
+        if (branchDetails != null) {
+            Request next = bank.line.peek();
+            Transaction undoTop = bank.undoStack.peek();
+            String nextText = next == null ? "None" : "Account " + next.getAccountNo()
+                    + " / " + next.typeName();
+            String undoText = undoTop == null ? "None" : "#" + undoTop.getTransactionNo();
+            branchDetails.setText("Next in teller line: " + nextText
+                    + "     |     Undo history: " + bank.undoStack.count()
+                    + " (top: " + undoText + ")     |     Reversed: "
+                    + bank.log.getReversedCount());
+        }
+    }
+
+    private void addTransactionRow(DefaultTableModel model, Transaction transaction) {
+        model.addRow(new Object[]{transaction.getTransactionNo(), transaction.getAccountNo(),
+            transaction.typeName(), transaction.getAmount(), transaction.getStatus()});
+    }
+
+    private void openAccount() {
+        String name = askName();
+        if (name != null) showResult(bank.openAccount(name));
+    }
+
+    private String askName() {
+        while (true) {
+            String name = JOptionPane.showInputDialog(null, "Customer name:",
+                    "Open Account", JOptionPane.QUESTION_MESSAGE);
+            if (name == null) return null;
+            name = name.trim();
+            if (!name.isEmpty()) return name;
+            showError("Enter a customer name.");
+        }
+    }
+
+    private Integer askPositiveNumber(String prompt) {
+        while (true) {
+            String value = JOptionPane.showInputDialog(null, prompt,
+                    "Bank Branch System", JOptionPane.QUESTION_MESSAGE);
+            if (value == null) return null;
+            try {
+                int number = Integer.parseInt(value.trim());
+                if (number > 0) return number;
+            } catch (NumberFormatException ignored) {
+                // Show the same prompt again so invalid input does not stop the operation.
+            }
+            showError("Enter a positive whole number.");
+        }
+    }
+
+    private void closeSelectedAccount() {
+        int row = accountTable.getSelectedRow();
+        if (row < 0) {
+            showError("Select an account first.");
+            return;
+        }
+        int modelRow = accountTable.convertRowIndexToModel(row);
+        int accountNo = (Integer) accountModel.getValueAt(modelRow, 0);
+        showResult(bank.closeAccount(accountNo));
+    }
+
+    private void joinTellerLine(int type) {
+        Integer accountNo = askPositiveNumber("Account number:");
+        if (accountNo == null) return;
+        Integer amount = askPositiveNumber("Amount (positive whole number):");
+        if (amount != null) showResult(bank.joinLine(accountNo, type, amount));
+    }
+
+    private void checkBalance() {
+        Integer accountNo = askPositiveNumber("Account number:");
+        if (accountNo != null) showResult(bank.checkBalance(accountNo));
+    }
+
+    private void findTransaction() {
+        String[] choices = {"Account number", "Transaction number"};
+        String choice = (String) JOptionPane.showInputDialog(null, "Search by:",
+                "Find Transaction", JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
+        if (choice == null) return;
+        Integer number = askPositiveNumber(choice + ":");
+        if (number == null) return;
+
+        showPage("transactions", "Transaction History", "Bank Branch / Transactions");
+        transactionModel.setRowCount(0);
+        if (choices[0].equals(choice)) {
+            Transaction[] found = bank.log.searchByAccount(number);
+            showResult(found.length == 0 ? "Not found"
+                    : found.length + " transaction(s) found by account number");
+            transactionModel.setRowCount(0);
+            for (int i = 0; i < found.length; i++) addTransactionRow(transactionModel, found[i]);
+        } else {
+            Transaction found = bank.log.searchByTransactionNo(number);
+            if (found == null) {
+                showResult("Not found. Comparisons: " + bank.log.getLastComparisons());
+            } else {
+                showResult("Transaction found. Comparisons: " + bank.log.getLastComparisons());
+                transactionModel.setRowCount(0);
+                addTransactionRow(transactionModel, found);
+            }
+        }
+    }
+
+    private void showResult(String message) {
+        status.setText(message.replace('\n', ' '));
+        if (message.toLowerCase().contains("success") || message.toLowerCase().contains("found")) {
+            JOptionPane.showMessageDialog(null, message, "Bank Branch System",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            showError(message);
+        }
+        refreshTables();
+    }
+
+    private void showError(String message) {
+        JOptionPane.showMessageDialog(null, message, "Bank Branch System",
+                JOptionPane.WARNING_MESSAGE);
+    }
 }
+
