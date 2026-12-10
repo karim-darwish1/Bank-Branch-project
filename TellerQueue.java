@@ -37,6 +37,14 @@ public class TellerQueue {
 
     public int count() { return size; }
 
+    /** Returns the waiting requests in FIFO order for the user interface. */
+    public Request[] toArray() {
+        Request[] result = new Request[size];
+        for (int i = 0; i < size; i++)
+            result[i] = items[(front + i) % items.length];
+        return result;
+    }
+
     public void display() {
         if (isEmpty()) { System.out.println("No customers waiting."); return; }
         for (int i = 0; i < size; i++) {
@@ -46,3 +54,4 @@ public class TellerQueue {
         }
     }
 }
+
