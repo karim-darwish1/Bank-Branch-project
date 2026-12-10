@@ -42,8 +42,8 @@ public class AccountList {
         return "SUCCESS";
     }
 
-    public int getTotalMoney() {
-        int total = 0;
+    public long getTotalMoney() {
+        long total = 0;
         for (AccountNode current = head; current != null; current = current.next)
             total += current.data.getBalance();
         return total;
