@@ -16,6 +16,20 @@ public class Input {
         try { return Integer.parseInt(readLine()); }
         catch (NumberFormatException exception) { return Integer.MIN_VALUE; }
     }
+    public static int readChoice(String prompt, int... validChoices) {
+        while (!endOfInput) {
+            System.out.print(prompt);
+            int value = readInt();
+            if (endOfInput) return Integer.MIN_VALUE;
+            for (int i = 0; i < validChoices.length; i++) {
+                if (value == validChoices[i]) return value;
+            }
+            System.out.println("Invalid choice");
+            pressAnyKey();
+        }
+        return Integer.MIN_VALUE;
+    }
+
     public static int readPositiveInt() {
         int value = readInt();
         return value > 0 ? value : -1;
