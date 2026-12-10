@@ -2,9 +2,9 @@
 public class FindTransactionMenu {
     public static void show(Bank bank) {
         while (!Input.isEndOfInput()) {
-            System.out.println("\nFIND: 1 By account (linear) | 2 By transaction (binary) | 3 Back");
+            System.out.println("\nFIND: 1 By account (linear) | 2 By transaction (binary)");
             int choice = Input.readInt();
-            if (Input.isEndOfInput() || choice == 3) return;
+            if (Input.isEndOfInput()) return;
             if (choice == 1) {
                 System.out.print("Account number: ");
                 int number = Input.readPositiveInt();
@@ -15,6 +15,7 @@ public class FindTransactionMenu {
                     else for (int i = 0; i < found.length; i++) System.out.println(found[i]);
                 }
                 Input.pressAnyKey();
+                return;
             } else if (choice == 2) {
                 System.out.print("Transaction number: ");
                 int number = Input.readPositiveInt();
@@ -25,6 +26,7 @@ public class FindTransactionMenu {
                     System.out.println("Comparisons: " + bank.log.getLastComparisons());
                 }
                 Input.pressAnyKey();
+                return;
             } else { System.out.println("Invalid choice"); Input.pressAnyKey(); }
         }
     }
