@@ -10,8 +10,10 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -66,6 +68,7 @@ public class BankGUI {
         }
 
         JFrame frame = new JFrame("Bank Branch System");
+        frame.setIconImage(createAppIcon());
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setMinimumSize(new Dimension(1080, 720));
         frame.setSize(1380, 860);
@@ -235,6 +238,8 @@ public class BankGUI {
     private JPanel createStatisticsRow() {
         JPanel row = new JPanel(new GridLayout(1, 4, 15, 0));
         row.setOpaque(false);
+        row.setPreferredSize(new Dimension(900, 150));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 150));
         String[] labels = {"Accounts", "Customers Waiting", "Transactions", "Total Money"};
         String[] icons = {"accounts", "queue", "transactions", "money"};
         Color[] colors = {new Color(52, 112, 190), new Color(42, 151, 117),
@@ -250,6 +255,11 @@ public class BankGUI {
                     colors[i].getBlue(), 24));
             icon.setHorizontalAlignment(SwingConstants.CENTER);
             icon.setPreferredSize(new Dimension(48, 48));
+            icon.setBorder(BorderFactory.createEmptyBorder());
+            JPanel iconHolder = new JPanel(new java.awt.GridBagLayout());
+            iconHolder.setOpaque(false);
+            iconHolder.setPreferredSize(new Dimension(50, 50));
+            iconHolder.add(icon);
             JPanel text = new JPanel(new GridLayout(2, 1, 0, 5));
             text.setOpaque(false);
             statistics[i] = new JLabel("0");
@@ -260,7 +270,7 @@ public class BankGUI {
             caption.setFont(new Font("SansSerif", Font.PLAIN, 11));
             text.add(statistics[i]);
             text.add(caption);
-            card.add(icon, BorderLayout.WEST);
+            card.add(iconHolder, BorderLayout.WEST);
             card.add(text, BorderLayout.CENTER);
             row.add(card);
         }
@@ -271,6 +281,8 @@ public class BankGUI {
         SurfacePanel card = createCard();
         card.setLayout(new GridLayout(1, 4, 16, 0));
         card.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+        card.setPreferredSize(new Dimension(900, 142));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 142));
         String[] labels = {"Front Account", "Undo History Size", "Top Transaction",
             "Reversed Transactions"};
         for (int i = 0; i < dashboardDetails.length; i++) {
@@ -546,8 +558,7 @@ public class BankGUI {
         String result = bank.checkBalance(accountNo);
         status.setText(result);
         if ("Account not found".equals(result)) showError(result);
-        else JOptionPane.showMessageDialog(null, result, "Account Balance",
-                JOptionPane.INFORMATION_MESSAGE);
+        else showMessage("Account Balance", result, MessageKind.SUCCESS);
     }
 
     private void findTransaction() {
@@ -584,17 +595,106 @@ public class BankGUI {
     private void showResult(String message) {
         status.setText(message.replace('\n', ' '));
         String lowerMessage = message.toLowerCase();
-        boolean successful = lowerMessage.contains("success")
-                || (lowerMessage.contains("found") && !lowerMessage.startsWith("not found"));
-        JOptionPane.showMessageDialog(null, message, "Bank Branch System",
-                successful ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+        MessageKind kind = MessageKind.INFO;
+        if (lowerMessage.contains("success") || lowerMessage.contains("opened")
+                || lowerMessage.contains("closed") || lowerMessage.contains("queued")
+                || lowerMessage.contains("transaction found")) {
+            kind = MessageKind.SUCCESS;
+        } else if (lowerMessage.contains("not found") || lowerMessage.contains("insufficient")
+                || lowerMessage.contains("full") || lowerMessage.contains("nothing to undo")
+                || lowerMessage.contains("balance is not zero")) {
+            kind = MessageKind.WARNING;
+        }
+        showMessage("Bank Branch System", message, kind);
         refreshTables();
     }
 
     private void showError(String message) {
-        JOptionPane.showMessageDialog(null, message, "Bank Branch System",
-                JOptionPane.WARNING_MESSAGE);
+        showMessage("Please check", message, MessageKind.WARNING);
     }
+
+    private void showMessage(String title, String message, MessageKind kind) {
+        JFrame owner = (JFrame) SwingUtilities.getWindowAncestor(pages);
+        JDialog dialog = new JDialog(owner, title, true);
+        dialog.setUndecorated(true);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+
+        Color accent = kind == MessageKind.SUCCESS ? new Color(38, 148, 105)
+                : kind == MessageKind.WARNING ? new Color(205, 145, 38) : BLUE;
+        String symbol = kind == MessageKind.SUCCESS ? "check"
+                : kind == MessageKind.WARNING ? "warning" : "info";
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createLineBorder(BORDER));
+
+        JPanel heading = new JPanel(new BorderLayout());
+        heading.setBackground(new Color(249, 250, 252));
+        heading.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER),
+                BorderFactory.createEmptyBorder(13, 18, 13, 12)));
+        JLabel titleLabel = new JLabel(title);
+        titleLabel.setForeground(TEXT);
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
+        JButton close = new JButton("×");
+        close.setForeground(MUTED);
+        close.setFont(new Font("SansSerif", Font.PLAIN, 20));
+        close.setBorder(BorderFactory.createEmptyBorder(0, 9, 0, 9));
+        close.setContentAreaFilled(false);
+        close.setFocusPainted(false);
+        close.addActionListener(event -> dialog.dispose());
+        heading.add(titleLabel, BorderLayout.WEST);
+        heading.add(close, BorderLayout.EAST);
+        panel.add(heading, BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new BorderLayout(15, 0));
+        body.setBackground(Color.WHITE);
+        body.setBorder(BorderFactory.createEmptyBorder(22, 22, 18, 22));
+        JLabel badge = new JLabel(new LineIcon(symbol, 25, accent));
+        badge.setOpaque(true);
+        badge.setBackground(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 22));
+        badge.setHorizontalAlignment(SwingConstants.CENTER);
+        badge.setPreferredSize(new Dimension(48, 48));
+        body.add(badge, BorderLayout.WEST);
+        JLabel messageLabel = new JLabel("<html><div style='width:300px'>"
+                + escapeHtml(message).replace("\n", "<br>") + "</div></html>");
+        messageLabel.setForeground(TEXT);
+        messageLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        body.add(messageLabel, BorderLayout.CENTER);
+        panel.add(body, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+        footer.setBackground(Color.WHITE);
+        footer.setBorder(BorderFactory.createEmptyBorder(0, 18, 16, 18));
+        RoundedButton confirm = new RoundedButton("Got it", "check", accent);
+        confirm.setPreferredSize(new Dimension(112, 38));
+        confirm.addActionListener(event -> dialog.dispose());
+        footer.add(confirm);
+        panel.add(footer, BorderLayout.SOUTH);
+
+        dialog.setContentPane(panel);
+        dialog.pack();
+        dialog.setMinimumSize(new Dimension(390, dialog.getHeight()));
+        dialog.setLocationRelativeTo(owner);
+        dialog.getRootPane().setDefaultButton(confirm);
+        dialog.setVisible(true);
+    }
+
+    private String escapeHtml(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private BufferedImage createAppIcon() {
+        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        graphics.setColor(NAVY);
+        graphics.fillRoundRect(2, 2, 60, 60, 15, 15);
+        new LineIcon("bank", 42, Color.WHITE).paintIcon(null, graphics, 11, 11);
+        graphics.dispose();
+        return image;
+    }
+
+    private enum MessageKind { SUCCESS, INFO, WARNING }
 
     private class NavigationButton extends JButton {
         private boolean active;
@@ -623,6 +723,7 @@ public class BankGUI {
         protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             if (active) {
                 g.setColor(new Color(36, 91, 157));
                 g.fillRoundRect(2, 2, getWidth() - 4, getHeight() - 4, 11, 11);
@@ -735,6 +836,9 @@ public class BankGUI {
                 case "serve": drawServe(g); break;
                 case "search": drawSearch(g); break;
                 case "undo": drawUndo(g); break;
+                case "warning": drawWarning(g); break;
+                case "info": drawInfo(g); break;
+                case "check": drawCheck(g); break;
                 default: drawDashboard(g);
             }
             g.dispose();
@@ -752,8 +856,8 @@ public class BankGUI {
         }
 
         private void drawAccounts(Graphics2D g) {
-            g.drawOval(8, 3, 8, 8); g.drawArc(4, 12, 16, 10, 0, 180);
-            g.drawOval(2, 7, 5, 5); g.drawArc(1, 14, 8, 7, 0, 180);
+            g.drawOval(8, 3, 8, 8); g.drawArc(4, 12, 16, 12, 0, 180);
+            g.drawOval(2, 7, 5, 5); g.drawArc(1, 14, 8, 9, 0, 180);
         }
 
         private void drawQueue(Graphics2D g) {
@@ -806,6 +910,23 @@ public class BankGUI {
 
         private void drawUndo(Graphics2D g) {
             g.drawArc(4, 5, 16, 14, 35, 285); g.drawLine(4, 5, 4, 11); g.drawLine(4, 5, 10, 5);
+        }
+
+        private void drawWarning(Graphics2D g) {
+            g.drawRoundRect(3, 3, 18, 18, 8, 8);
+            g.drawLine(12, 7, 12, 14);
+            g.fillOval(11, 17, 2, 2);
+        }
+
+        private void drawInfo(Graphics2D g) {
+            g.drawOval(3, 3, 18, 18);
+            g.drawLine(12, 10, 12, 17);
+            g.fillOval(11, 6, 2, 2);
+        }
+
+        private void drawCheck(Graphics2D g) {
+            g.drawLine(4, 12, 10, 18);
+            g.drawLine(10, 18, 21, 6);
         }
     }
 }
