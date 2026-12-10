@@ -43,5 +43,5 @@ The Java classes are kept together in the default package so the project opens a
 
 ## Before final submission
 
-The seven team-member names and IDs in the Java-file comments are intentionally pending. The separate two-page complexity report is also pending and will be added later.
+The separate two-page complexity report is still pending and will be added later.
 
