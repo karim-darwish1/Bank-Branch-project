@@ -23,20 +23,16 @@ public class CustomerMenu {
             int number = Input.readPositiveInt();
             if (number < 0) System.out.println("Invalid account number");
             else {
-                System.out.print("1 Deposit | 2 Withdraw: ");
-                int choice = Input.readInt();
-                int type = choice == 1 ? Request.DEPOSIT : choice == 2 ? Request.WITHDRAW : -1;
-                if (type < 0) System.out.println("Invalid transaction type");
-                else {
-                    System.out.print("Positive whole amount: ");
-                    int amount = Input.readPositiveInt();
-                    System.out.println(amount < 0 ? "Invalid amount" : bank.joinLine(number, type, amount));
-                }
+                int choice = Input.readChoice("1 Deposit | 2 Withdraw: ", 1, 2);
+                if (Input.isEndOfInput()) return;
+                int type = choice == 1 ? Request.DEPOSIT : Request.WITHDRAW;
+                System.out.print("Positive whole amount: ");
+                int amount = Input.readPositiveInt();
+                System.out.println(amount < 0 ? "Invalid amount" : bank.joinLine(number, type, amount));
             }
             if (Input.isEndOfInput()) return;
-            System.out.print("Make another request? (1 yes / 0 no): ");
-            again = Input.readInt();
-            if (again != 0 && again != 1) { System.out.println("Invalid choice"); again = 0; }
+            again = Input.readChoice("Make another request? (1 yes / 0 no): ", 1, 0);
+            if (Input.isEndOfInput()) return;
         }
     }
 }
