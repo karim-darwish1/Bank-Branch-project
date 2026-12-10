@@ -19,7 +19,7 @@ public class Bank {
         if (accounts.find(accountNo) == null) return "Account not found";
         if (amount <= 0) return "Amount must be a positive whole number";
         if (type != Request.DEPOSIT && type != Request.WITHDRAW) return "Invalid request type";
-        if (line.isFull()) return "Line is full. Please come back later."
+        if (line.isFull()) return "Line is full. Please come back later.";
         line.enqueue(new Request(accountNo, type, amount));
         return "Request added successfully. Position in line: " + line.count();
     }
