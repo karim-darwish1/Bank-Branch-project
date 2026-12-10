@@ -8,7 +8,9 @@ public class Bank {
 
     public String openAccount(String name) {
         if (name == null || name.trim().isEmpty()) return "Name cannot be empty";
-        int accountNo = accounts.openAccount(name.trim());
+        String trimmedName = name.trim();
+        if (!trimmedName.matches("\\p{L}[\\p{L}\\p{M} .'-]*")) return "Invalid name";
+        int accountNo = accounts.openAccount(trimmedName);
         return "Account opened successfully. Account number: " + accountNo;
     }
     public String closeAccount(int accountNo) {
