@@ -600,7 +600,7 @@ public class BankGUI {
                 || lowerMessage.contains("closed") || lowerMessage.contains("queued")
                 || lowerMessage.contains("transaction found")) {
             kind = MessageKind.SUCCESS;
-        } else if (lowerMessage.contains("not found") || lowerMessage.contains("insufficient")
+        } else if (lowerMessage.contains("not found") || lowerMessage.contains("invalid name") || lowerMessage.contains("insufficient")
                 || lowerMessage.contains("full") || lowerMessage.contains("nothing to undo")
                 || lowerMessage.contains("balance is not zero")) {
             kind = MessageKind.WARNING;
