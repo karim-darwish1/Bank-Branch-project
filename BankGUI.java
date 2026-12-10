@@ -424,7 +424,12 @@ public class BankGUI {
 
     private void checkBalance() {
         Integer accountNo = askPositiveNumber("Account number:");
-        if (accountNo != null) showResult(bank.checkBalance(accountNo));
+        if (accountNo == null) return;
+        String result = bank.checkBalance(accountNo);
+        status.setText(result);
+        if ("Account not found".equals(result)) showError(result);
+        else JOptionPane.showMessageDialog(null, result, "Account Balance",
+                JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void findTransaction() {
