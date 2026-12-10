@@ -1,64 +1,42 @@
-// Member 6: admin console menu.
+// Team members: (1) Name - ID  (2) Name - ID  (3) Name - ID  (4) Name - ID  (5) Name - ID  (6) Name - ID  (7) Name - ID
 public class AdminMenu {
     public static void show(Bank bank) {
-        while (true) {
-            System.out.println("\n=============== ADMIN MENU ===============");
-            System.out.println("1. Open Account");
-            System.out.println("2. Close Account");
-            System.out.println("3. View All Accounts");
-            System.out.println("4. Serve Next Customer");
-            System.out.println("5. Undo Last Transaction");
-            System.out.println("6. Dashboard");
-            System.out.println("7. Back");
-            System.out.print("Choose: ");
-
+        while (!Input.isEndOfInput()) {
+            System.out.println("\nADMIN: 1 Open | 2 Close | 3 View accounts | 4 Serve next"
+                    + " | 5 Undo | 6 Dashboard | 7 Back");
             int choice = Input.readInt();
-
-            if (choice == 1) {
-                System.out.print("Enter customer name: ");
-                String name = Input.readName();
-                if (name == null) {
-                    System.out.println("Name cannot be empty.");
-                } else {
-                    System.out.println(bank.openAccount(name));
-                }
-                Input.pressAnyKey();
-
-            } else if (choice == 2) {
-                System.out.print("Enter account number: ");
-                int accountNo = Input.readPositiveInt();
-                if (accountNo == -1) {
-                    System.out.println("Invalid account number. Enter a positive number.");
-                } else {
-                    System.out.println(bank.closeAccount(accountNo));
-                }
-                Input.pressAnyKey();
-
-            } else if (choice == 3) {
-                System.out.println("\n----------- ALL ACCOUNTS -----------");
-                bank.accounts.display();
-                Input.pressAnyKey();
-
-            } else if (choice == 4) {
-                System.out.println(bank.serveNext());
-                Input.pressAnyKey();
-
-            } else if (choice == 5) {
-                System.out.println(bank.undo());
-                Input.pressAnyKey();
-
-            } else if (choice == 6) {
-                System.out.println("\n--------------- DASHBOARD ---------------");
-                System.out.println(bank.dashboard());
-                Input.pressAnyKey();
-
-            } else if (choice == 7) {
-                return;
-
-            } else {
-                System.out.println("Invalid choice. Please enter a number from 1 to 7.");
-                Input.pressAnyKey();
-            }
+            if (Input.isEndOfInput()) return;
+            if (choice == 1) openAccounts(bank);
+            else if (choice == 2) closeAccounts(bank);
+            else if (choice == 3) { bank.accounts.display(); Input.pressAnyKey(); }
+            else if (choice == 4) { System.out.println(bank.serveNext()); Input.pressAnyKey(); }
+            else if (choice == 5) { System.out.println(bank.undo()); Input.pressAnyKey(); }
+            else if (choice == 6) { System.out.println(bank.dashboard()); Input.pressAnyKey(); }
+            else if (choice == 7) return;
+            else { System.out.println("Invalid choice"); Input.pressAnyKey(); }
+        }
+    }
+    private static void openAccounts(Bank bank) {
+        int again = 1;
+        while (again == 1 && !Input.isEndOfInput()) {
+            System.out.print("Holder name: ");
+            System.out.println(bank.openAccount(Input.readName()));
+            if (Input.isEndOfInput()) return;
+            System.out.print("Open another account? (1 yes / 0 no): ");
+            again = Input.readInt();
+            if (again != 0 && again != 1) { System.out.println("Invalid choice"); again = 0; }
+        }
+    }
+    private static void closeAccounts(Bank bank) {
+        int again = 1;
+        while (again == 1 && !Input.isEndOfInput()) {
+            System.out.print("Account number: ");
+            int number = Input.readPositiveInt();
+            System.out.println(number < 0 ? "Invalid account number" : bank.closeAccount(number));
+            if (Input.isEndOfInput()) return;
+            System.out.print("Close another account? (1 yes / 0 no): ");
+            again = Input.readInt();
+            if (again != 0 && again != 1) { System.out.println("Invalid choice"); again = 0; }
         }
     }
 }

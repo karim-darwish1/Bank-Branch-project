@@ -1,62 +1,104 @@
 // Team members: (1) Name - ID  (2) Name - ID  (3) Name - ID  (4) Name - ID  (5) Name - ID  (6) Name - ID  (7) Name - ID
-
-/**
- * Member 5: business logic that connects all modules.
- * IMPORTANT: methods RETURN messages (String) and never print or read input,
- * so both Main (console, member 6) and BankGUI (member 7) can use them.
- */
+/** Business logic shared by the console program and the optional GUI. */
 public class Bank {
-    public AccountList accounts = new AccountList();
-    public TellerQueue line = new TellerQueue();
-    public UndoStack undoStack = new UndoStack();
-    public TransactionLog log = new TransactionLog();
+    public final AccountList accounts = new AccountList();
+    public final TellerQueue line = new TellerQueue();
+    public final UndoStack undoStack = new UndoStack();
+    public final TransactionLog log = new TransactionLog();
 
-    /** Admin: open account. Returns a message containing the new account number. */
     public String openAccount(String name) {
-        // TODO: validate name not empty, call accounts.openAccount
-        return "";
+        if (name == null || name.trim().isEmpty()) return "Name cannot be empty";
+        int accountNo = accounts.openAccount(name.trim());
+        return "Account opened successfully. Account number: " + accountNo;
     }
-
-    /** Admin: close account. Returns success or the rejection reason. */
     public String closeAccount(int accountNo) {
-        // TODO: accounts.closeAccount(accountNo, line, undoStack)
-        return "";
+        String result = accounts.closeAccount(accountNo, line, undoStack);
+        return "SUCCESS".equals(result) ? "Account " + accountNo + " closed successfully" : result;
     }
-
-    /** Customer: join the line. Checks: account exists, line not full, amount > 0. */
     public String joinLine(int accountNo, int type, int amount) {
-        // TODO: return "Line is full" / "Account not found" / success + position
-        return "";
+        if (accounts.find(accountNo) == null) return "Account not found";
+        if (amount <= 0) return "Amount must be a positive whole number";
+        if (type != Request.DEPOSIT && type != Request.WITHDRAW) return "Invalid request type";
+        if (line.isFull()) return "Line is full";
+        line.enqueue(new Request(accountNo, type, amount));
+        return "Request added successfully. Position in line: " + line.count();
     }
-
-    /** Customer: balance of an account, or error message. */
     public String checkBalance(int accountNo) {
-        // TODO
-        return "";
+        Account account = accounts.find(accountNo);
+        if (account == null) return "Account not found";
+        return "Account: " + account.getAccountNo() + " | Holder: " + account.getHolderName()
+                + " | Balance: " + account.getBalance();
     }
 
-    /**
-     * Admin: serve next customer. Suggested order:
-     * 1) line empty            -> "No customers waiting"
-     * 2) undo stack full       -> "Undo history is full" (keep customer: use peek)
-     * 3) withdraw > balance    -> "Insufficient balance" (no transaction number)
-     * 4) update balance, log.add(...), undoStack.push(...), return receipt text
-     * Also handle: account closed while waiting (cannot happen if close rules are right).
-     */
     public String serveNext() {
-        // TODO
-        return "";
+        if (line.isEmpty()) return "No customers waiting";
+        Request request = line.peek();
+        String requestSummary = "Account " + request.getAccountNo() + " | " + request.typeName()
+                + " | Amount: " + request.getAmount() + " - ";
+        if (undoStack.isFull()) return requestSummary + "Undo history is full; request remains waiting";
+        if (log.isFull()) return requestSummary + "Transaction log is full; request remains waiting";
+        Account account = accounts.find(request.getAccountNo());
+        if (account == null) {
+            line.dequeue();
+            return requestSummary + "Account not found. Invalid request removed from the line";
+        }
+        if (request.getType() == Request.WITHDRAW && request.getAmount() > account.getBalance()) {
+            line.dequeue();
+            return requestSummary + "Insufficient balance";
+        }
+        if (request.getType() == Request.DEPOSIT
+                && request.getAmount() > Integer.MAX_VALUE - account.getBalance()) {
+            line.dequeue();
+            return requestSummary + "Amount exceeds the maximum supported balance";
+        }
+
+        Transaction transaction = log.add(request.getAccountNo(), request.getType(), request.getAmount());
+        if (transaction == null) return "Transaction log is full";
+        int balance = account.getBalance();
+        int updatedBalance = request.getType() == Request.DEPOSIT
+                ? balance + request.getAmount() : balance - request.getAmount();
+        account.setBalance(updatedBalance);
+        if (!undoStack.push(transaction)) {
+            account.setBalance(balance);
+            log.markReversed(transaction.getTransactionNo());
+            return "Undo history is full";
+        }
+        line.dequeue();
+        return "Transaction completed successfully | Transaction number: "
+                + transaction.getTransactionNo() + " | Account: " + account.getAccountNo()
+                + " | Type: " + request.typeName() + " | Amount: " + request.getAmount()
+                + " | New balance: " + account.getBalance();
     }
 
-    /** Admin: undo last transaction (pop, reverse balance, log.markReversed). */
     public String undo() {
-        // TODO
-        return "";
+        Transaction transaction = undoStack.peek();
+        if (transaction == null) return "Nothing to undo";
+        Account account = accounts.find(transaction.getAccountNo());
+        if (account == null) return "Cannot undo: account not found";
+        int restored = transaction.getType() == Request.DEPOSIT
+                ? account.getBalance() - transaction.getAmount()
+                : account.getBalance() + transaction.getAmount();
+        if (restored < 0) return "Cannot undo: invalid account balance";
+        undoStack.pop();
+        account.setBalance(restored);
+        log.markReversed(transaction.getTransactionNo());
+        return "Transaction undone successfully | Transaction: " + transaction.getTransactionNo()
+                + " | Account: " + account.getAccountNo() + " | New balance: " + restored;
     }
 
-    /** Admin: dashboard text (accounts + total money, queue + front, undo + top, log + reversed). */
     public String dashboard() {
-        // TODO
-        return "";
+        StringBuilder text = new StringBuilder("========== BANK DASHBOARD ==========\n");
+        text.append("Accounts: ").append(accounts.count()).append('\n');
+        text.append("Total money: ").append(accounts.getTotalMoney()).append('\n');
+        text.append("Customers waiting: ").append(line.count()).append('\n');
+        Request first = line.peek();
+        text.append("Front customer: ").append(first == null ? "None" : "Account "
+                + first.getAccountNo() + " | " + first.typeName() + " | Amount: " + first.getAmount()).append('\n');
+        Transaction latest = undoStack.peek();
+        text.append("Undo history size: ").append(undoStack.count()).append('\n');
+        text.append("Top undo transaction: ").append(latest == null ? "None" : latest).append('\n');
+        text.append("Transactions: ").append(log.count()).append('\n');
+        text.append("Reversed transactions: ").append(log.getReversedCount()).append('\n');
+        return text.append("====================================").toString();
     }
 }

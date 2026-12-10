@@ -1,74 +1,42 @@
-// Member 6: customer console menu.
+// Team members: (1) Name - ID  (2) Name - ID  (3) Name - ID  (4) Name - ID  (5) Name - ID  (6) Name - ID  (7) Name - ID
 public class CustomerMenu {
     public static void show(Bank bank) {
-        while (true) {
-            System.out.println("\n============== CUSTOMER MENU ==============");
-            System.out.println("1. Join Teller Line");
-            System.out.println("2. Check Balance");
-            System.out.println("3. Find Transaction");
-            System.out.println("4. Back");
-            System.out.print("Choose: ");
-
+        while (!Input.isEndOfInput()) {
+            System.out.println("\nCUSTOMER: 1 Join line | 2 Check balance | 3 Find transaction | 4 Back");
             int choice = Input.readInt();
-
-            if (choice == 1) {
-                System.out.print("Enter account number: ");
-                int accountNo = Input.readPositiveInt();
-
-                if (accountNo == -1) {
-                    System.out.println("Invalid account number. Enter a positive number.");
-                    Input.pressAnyKey();
-                    continue;
-                }
-
-                System.out.println("\nChoose transaction type:");
-                System.out.println("1. Deposit");
-                System.out.println("2. Withdraw");
-                System.out.print("Choose: ");
-                int typeChoice = Input.readInt();
-
-                int type;
-                if (typeChoice == 1) {
-                    type = Request.DEPOSIT;
-                } else if (typeChoice == 2) {
-                    type = Request.WITHDRAW;
-                } else {
-                    System.out.println("Invalid transaction type.");
-                    Input.pressAnyKey();
-                    continue;
-                }
-
-                System.out.print("Enter amount: ");
-                int amount = Input.readPositiveInt();
-
-                if (amount == -1) {
-                    System.out.println("Invalid amount. Enter a positive number.");
-                } else {
-                    System.out.println(bank.joinLine(accountNo, type, amount));
-                }
+            if (Input.isEndOfInput()) return;
+            if (choice == 1) joinLine(bank);
+            else if (choice == 2) {
+                System.out.print("Account number: ");
+                int number = Input.readPositiveInt();
+                System.out.println(number < 0 ? "Invalid account number" : bank.checkBalance(number));
                 Input.pressAnyKey();
-
-            } else if (choice == 2) {
-                System.out.print("Enter account number: ");
-                int accountNo = Input.readPositiveInt();
-
-                if (accountNo == -1) {
-                    System.out.println("Invalid account number. Enter a positive number.");
-                } else {
-                    System.out.println(bank.checkBalance(accountNo));
+            } else if (choice == 3) FindTransactionMenu.show(bank);
+            else if (choice == 4) return;
+            else { System.out.println("Invalid choice"); Input.pressAnyKey(); }
+        }
+    }
+    private static void joinLine(Bank bank) {
+        int again = 1;
+        while (again == 1 && !Input.isEndOfInput()) {
+            System.out.print("Account number: ");
+            int number = Input.readPositiveInt();
+            if (number < 0) System.out.println("Invalid account number");
+            else {
+                System.out.print("1 Deposit | 2 Withdraw: ");
+                int choice = Input.readInt();
+                int type = choice == 1 ? Request.DEPOSIT : choice == 2 ? Request.WITHDRAW : -1;
+                if (type < 0) System.out.println("Invalid transaction type");
+                else {
+                    System.out.print("Positive whole amount: ");
+                    int amount = Input.readPositiveInt();
+                    System.out.println(amount < 0 ? "Invalid amount" : bank.joinLine(number, type, amount));
                 }
-                Input.pressAnyKey();
-
-            } else if (choice == 3) {
-                FindTransactionMenu.show(bank);
-
-            } else if (choice == 4) {
-                return;
-
-            } else {
-                System.out.println("Invalid choice. Please enter a number from 1 to 4.");
-                Input.pressAnyKey();
             }
+            if (Input.isEndOfInput()) return;
+            System.out.print("Make another request? (1 yes / 0 no): ");
+            again = Input.readInt();
+            if (again != 0 && again != 1) { System.out.println("Invalid choice"); again = 0; }
         }
     }
 }

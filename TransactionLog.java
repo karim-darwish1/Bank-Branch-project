@@ -1,52 +1,56 @@
 // Team members: (1) Name - ID  (2) Name - ID  (3) Name - ID  (4) Name - ID  (5) Name - ID  (6) Name - ID  (7) Name - ID
-
-/** Member 4: array transaction log + searching algorithms. */
+/** Fixed-size array of transactions, kept in increasing transaction-number order. */
 public class TransactionLog {
-    private Transaction[] items = new Transaction[Config.LOG_CAPACITY];
-    private int size = 0;
+    private final Transaction[] items = new Transaction[Config.LOG_CAPACITY];
+    private int size;
     private int nextTransactionNo = Config.FIRST_TRANSACTION_NO;
-    private int lastComparisons = 0; // filled by searchByTransactionNo
+    private int lastComparisons;
+    public boolean isFull() { return size == items.length; }
 
-    public boolean isFull() { return size == Config.LOG_CAPACITY; }
-
-    /**
-     * Creates a transaction with the next number, appends it at the end
-     * (array stays sorted by number) and returns it. Call only on success.
-     * Returns null if the log is full.
-     */
     public Transaction add(int accountNo, int type, int amount) {
-        // TODO
-        return null;
+        if (isFull()) return null;
+        Transaction transaction = new Transaction(nextTransactionNo++, accountNo, type, amount);
+        items[size++] = transaction;
+        return transaction;
     }
-
-    /** Sets status to Reversed. The transaction stays in the log. */
     public boolean markReversed(int transactionNo) {
-        // TODO
-        return false;
+        Transaction transaction = searchByTransactionNo(transactionNo);
+        if (transaction == null) return false;
+        transaction.setStatus(Transaction.REVERSED);
+        return true;
     }
-
-    /** Linear search. Returns all transactions of the account (may be empty). */
     public Transaction[] searchByAccount(int accountNo) {
-        // TODO
-        return new Transaction[0];
+        int matches = 0;
+        for (int i = 0; i < size; i++) if (items[i].getAccountNo() == accountNo) matches++;
+        Transaction[] results = new Transaction[matches];
+        int index = 0;
+        for (int i = 0; i < size; i++)
+            if (items[i].getAccountNo() == accountNo) results[index++] = items[i];
+        return results;
     }
-
-    /** Binary search. Returns null if not found. Sets lastComparisons. */
     public Transaction searchByTransactionNo(int transactionNo) {
-        // TODO: low / high / mid, count every comparison
+        lastComparisons = 0;
+        int low = 0, high = size - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            lastComparisons++;
+            int value = items[mid].getTransactionNo();
+            if (value == transactionNo) return items[mid];
+            if (value < transactionNo) low = mid + 1;
+            else high = mid - 1;
+        }
         return null;
     }
-
     public int getLastComparisons() { return lastComparisons; }
-
     public int getReversedCount() {
-        // TODO
-        return 0;
+        int count = 0;
+        for (int i = 0; i < size; i++)
+            if (Transaction.REVERSED.equals(items[i].getStatus())) count++;
+        return count;
     }
-
     public int count() { return size; }
-
     public void display() {
-        // TODO
+        if (size == 0) { System.out.println("No transactions."); return; }
+        for (int i = 0; i < size; i++) System.out.println(items[i]);
     }
 }

@@ -1,46 +1,65 @@
 // Team members: (1) Name - ID  (2) Name - ID  (3) Name - ID  (4) Name - ID  (5) Name - ID  (6) Name - ID  (7) Name - ID
-
-/** Member 1: singly linked list of accounts (built from scratch). */
+/** Singly linked list implementation for bank accounts. */
 public class AccountList {
     private AccountNode head;
     private int size;
-    private int nextAccountNo = Config.FIRST_ACCOUNT_NO; // never reused
+    private int nextAccountNo = Config.FIRST_ACCOUNT_NO;
 
-    /** Creates an account with balance 0 and returns its new number. */
     public int openAccount(String name) {
-        // TODO: create Account, add to the list, nextAccountNo++
-        return -1;
+        if (name == null || name.trim().isEmpty()) return -1;
+        Account account = new Account(nextAccountNo++, name.trim());
+        AccountNode node = new AccountNode(account);
+        if (head == null) head = node;
+        else {
+            AccountNode current = head;
+            while (current.next != null) current = current.next;
+            current.next = node;
+        }
+        size++;
+        return account.getAccountNo();
     }
 
-    /** Linear search. Returns null if not found. */
     public Account find(int accountNo) {
-        // TODO
+        for (AccountNode current = head; current != null; current = current.next)
+            if (current.data.getAccountNo() == accountNo) return current.data;
         return null;
     }
 
-    /**
-     * Checks in order: found? balance 0? waiting in queue? in undo stack?
-     * Returns "SUCCESS" if closed, otherwise the reason message:
-     * "Account not found", "Balance is not zero",
-     * "Customer is waiting in the line",
-     * "Account has a transaction that can be undone".
-     */
     public String closeAccount(int accountNo, TellerQueue queue, UndoStack stack) {
-        // TODO
-        return "";
+        AccountNode previous = null;
+        AccountNode current = head;
+        while (current != null && current.data.getAccountNo() != accountNo) {
+            previous = current;
+            current = current.next;
+        }
+        if (current == null) return "Account not found";
+        if (current.data.getBalance() != 0) return "Balance is not zero";
+        if (queue.contains(accountNo)) return "Customer is waiting in the line";
+        if (stack.contains(accountNo)) return "Account has a transaction that can be undone";
+        if (previous == null) head = current.next;
+        else previous.next = current.next;
+        size--;
+        return "SUCCESS";
     }
 
     public int getTotalMoney() {
-        // TODO
-        return 0;
+        int total = 0;
+        for (AccountNode current = head; current != null; current = current.next)
+            total += current.data.getBalance();
+        return total;
     }
 
-    public int count() {
-        // TODO
-        return 0;
-    }
+    public int count() { return size; }
 
-    public void display() {
-        // TODO: print number, holder name, balance of every account
+    public String toDisplayString() {
+        if (head == null) return "No accounts.";
+        StringBuilder result = new StringBuilder("Account No | Holder Name | Balance\n");
+        for (AccountNode current = head; current != null; current = current.next) {
+            Account account = current.data;
+            result.append(account.getAccountNo()).append(" | ").append(account.getHolderName())
+                    .append(" | ").append(account.getBalance()).append('\n');
+        }
+        return result.toString();
     }
+    public void display() { System.out.println(toDisplayString()); }
 }
