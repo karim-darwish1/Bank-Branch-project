@@ -6,12 +6,10 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -41,20 +39,17 @@ public class BankGUI {
     private final CardLayout pageLayout = new CardLayout();
     private final JPanel pages = new JPanel(pageLayout);
     private final JLabel pageTitle = new JLabel("Dashboard");
-    private final JLabel breadcrumb = new JLabel("Bank Branch / Overview");
+    private final JLabel breadcrumb = new JLabel("Bank Branch System");
     private final JLabel status = new JLabel("Ready");
 
     private final DefaultTableModel accountModel = createTableModel(
-            "Account No", "Holder Name", "Balance (EGP)");
+            "Account Number", "Holder Name", "Balance");
     private final DefaultTableModel queueModel = createTableModel(
-            "Position", "Account No", "Request", "Amount (EGP)");
+            "Position", "Account Number", "Request Type", "Amount");
     private final DefaultTableModel transactionModel = createTableModel(
-            "Transaction No", "Account No", "Type", "Amount (EGP)", "Status");
-    private final DefaultTableModel recentModel = createTableModel(
-            "Transaction No", "Account No", "Type", "Amount (EGP)", "Status");
-
+            "Transaction Number", "Account Number", "Type", "Amount", "Status");
     private final JLabel[] statistics = new JLabel[4];
-    private JLabel branchDetails;
+    private final JLabel[] dashboardDetails = new JLabel[4];
     private JTable accountTable;
     private NavigationButton activeNavigation;
     private NavigationButton transactionSearchNavigation;
@@ -111,20 +106,6 @@ public class BankGUI {
         titles.add(breadcrumb);
         header.add(titles, BorderLayout.WEST);
 
-        JPanel user = new JPanel(new BorderLayout(10, 0));
-        user.setOpaque(false);
-        JLabel userName = new JLabel("Ahmed");
-        userName.setFont(new Font("SansSerif", Font.BOLD, 13));
-        userName.setForeground(TEXT);
-        JLabel role = new JLabel("TEAM MEMBER");
-        role.setOpaque(true);
-        role.setBackground(new Color(232, 240, 251));
-        role.setForeground(BLUE);
-        role.setFont(new Font("SansSerif", Font.BOLD, 10));
-        role.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
-        user.add(userName, BorderLayout.WEST);
-        user.add(role, BorderLayout.EAST);
-        header.add(user, BorderLayout.EAST);
         return header;
     }
 
@@ -137,8 +118,7 @@ public class BankGUI {
         brand.setBackground(NAVY_LIGHT);
         brand.setBorder(BorderFactory.createEmptyBorder(18, 19, 18, 12));
         JLabel brandIcon = new JLabel(new LineIcon("bank", 30, new Color(234, 241, 252)));
-        JLabel brandText = new JLabel("<html><b style='font-size:15px'>BANK BRANCH</b>"
-                + "<br><span style='font-size:10px;color:#B6C6DC'>DATA STRUCTURES PROJECT</span></html>");
+        JLabel brandText = new JLabel("<html><b style='font-size:14px'>BANK BRANCH SYSTEM</b></html>");
         brandText.setForeground(Color.WHITE);
         brand.add(brandIcon, BorderLayout.WEST);
         brand.add(brandText, BorderLayout.CENTER);
@@ -148,27 +128,25 @@ public class BankGUI {
         navigation.setBackground(NAVY);
         navigation.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         navigation.setLayout(new javax.swing.BoxLayout(navigation, javax.swing.BoxLayout.Y_AXIS));
-        addSection(navigation, "OVERVIEW");
+        addSection(navigation, "ADMIN MENU");
         addNavigationButton(navigation, "Dashboard", "dashboard", "Dashboard",
-                "Bank Branch / Overview", "dashboard");
-        addSection(navigation, "ACCOUNTS");
+                "Bank Branch System", "dashboard");
         addNavigationButton(navigation, "Open Account", null, null, null, "add", this::openAccount);
-        addNavigationButton(navigation, "Account List", "accounts", "Accounts",
-                "Bank Branch / Accounts", "accounts");
-        addSection(navigation, "TELLER LINE");
-        addNavigationButton(navigation, "Deposit Request", null, null, null, "deposit",
-                () -> joinTellerLine(Request.DEPOSIT));
-        addNavigationButton(navigation, "Withdraw Request", null, null, null, "withdraw",
-                () -> joinTellerLine(Request.WITHDRAW));
-        addNavigationButton(navigation, "Teller Queue", "queue", "Teller Queue",
-                "Bank Branch / Customer Requests", "queue");
+        addNavigationButton(navigation, "View Accounts", "accounts", "View Accounts",
+                "Admin Menu / View Accounts", "accounts");
+        addNavigationButton(navigation, "View Teller Line", "queue", "Teller Line",
+                "Admin Menu / Teller Line", "queue");
+        addNavigationButton(navigation, "Transaction Log", "transactions", "Transaction Log",
+                "Admin Menu / Transaction Log", "transactions");
         addNavigationButton(navigation, "Serve Next Customer", null, null, null, "serve",
                 () -> showResult(bank.serveNext()));
+        addNavigationButton(navigation, "Undo Last Transaction", null, null, null, "undo",
+                () -> showResult(bank.undo()));
+        addSection(navigation, "CUSTOMER MENU");
+        addNavigationButton(navigation, "Join the Teller Line", null, null, null, "queue",
+                this::chooseTellerRequest);
         addNavigationButton(navigation, "Check Balance", null, null, null, "balance",
                 this::checkBalance);
-        addSection(navigation, "TRANSACTIONS");
-        addNavigationButton(navigation, "Transaction History", "transactions",
-                "Transaction History", "Bank Branch / Transactions", "transactions");
         addNavigationButton(navigation, "Find Transaction", null, null, null, "search",
                 this::findTransaction);
         JScrollPane navigationScroll = new JScrollPane(navigation);
@@ -177,26 +155,6 @@ public class BankGUI {
         navigationScroll.getViewport().setBackground(NAVY);
         sidebar.add(navigationScroll, BorderLayout.CENTER);
 
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setBackground(NAVY);
-        footer.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(43, 62, 87)),
-                BorderFactory.createEmptyBorder(12, 17, 12, 12)));
-        JPanel footerText = new JPanel(new GridLayout(2, 1, 0, 3));
-        footerText.setOpaque(false);
-        JLabel projectName = new JLabel("Bank Branch System");
-        projectName.setForeground(Color.WHITE);
-        projectName.setFont(new Font("SansSerif", Font.BOLD, 12));
-        JLabel projectType = new JLabel("Data Structures Project");
-        projectType.setForeground(new Color(159, 177, 201));
-        projectType.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        footerText.add(projectName);
-        footerText.add(projectType);
-        footer.add(footerText, BorderLayout.CENTER);
-        NavigationButton undo = new NavigationButton("Undo Last Transaction", "undo");
-        undo.addActionListener(event -> showResult(bank.undo()));
-        footer.add(undo, BorderLayout.SOUTH);
-        sidebar.add(footer, BorderLayout.SOUTH);
         return sidebar;
     }
 
@@ -263,11 +221,6 @@ public class BankGUI {
         page.setBackground(PAGE_BACKGROUND);
         page.setBorder(BorderFactory.createEmptyBorder(23, 25, 24, 25));
 
-        JPanel welcome = createWelcomeBanner();
-        welcome.setAlignmentX(Component.LEFT_ALIGNMENT);
-        page.add(welcome);
-        page.add(javax.swing.Box.createVerticalStrut(17));
-
         JPanel stats = createStatisticsRow();
         stats.setAlignmentX(Component.LEFT_ALIGNMENT);
         page.add(stats);
@@ -276,55 +229,13 @@ public class BankGUI {
         JPanel branchStatus = createBranchStatus();
         branchStatus.setAlignmentX(Component.LEFT_ALIGNMENT);
         page.add(branchStatus);
-        page.add(javax.swing.Box.createVerticalStrut(17));
-
-        JPanel lower = new JPanel(new GridLayout(1, 2, 18, 0));
-        lower.setOpaque(false);
-        lower.add(createQuickActions());
-        lower.add(createRecentTransactions());
-        lower.setAlignmentX(Component.LEFT_ALIGNMENT);
-        page.add(lower);
         return page;
-    }
-
-    private JPanel createWelcomeBanner() {
-        GradientPanel banner = new GradientPanel();
-        banner.setLayout(new BorderLayout(18, 0));
-        banner.setBorder(BorderFactory.createEmptyBorder(25, 29, 25, 25));
-        banner.setPreferredSize(new Dimension(700, 132));
-        JPanel greeting = new JPanel(new GridLayout(2, 1, 0, 7));
-        greeting.setOpaque(false);
-        JLabel welcome = new JLabel("Welcome back, Ahmed");
-        welcome.setForeground(Color.WHITE);
-        welcome.setFont(new Font("SansSerif", Font.BOLD, 23));
-        JLabel subtitle = new JLabel("Your branch overview and customer requests are ready.");
-        subtitle.setForeground(new Color(193, 208, 230));
-        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        greeting.add(welcome);
-        greeting.add(subtitle);
-        banner.add(greeting, BorderLayout.WEST);
-
-        JPanel branchInfo = new JPanel(new GridLayout(2, 1, 0, 6));
-        branchInfo.setOpaque(false);
-        JLabel branch = new JLabel("BANK BRANCH");
-        branch.setForeground(new Color(229, 205, 135));
-        branch.setFont(new Font("SansSerif", Font.BOLD, 10));
-        branch.setHorizontalAlignment(SwingConstants.RIGHT);
-        JLabel project = new JLabel("Data Structures Project");
-        project.setForeground(new Color(193, 208, 230));
-        project.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        project.setHorizontalAlignment(SwingConstants.RIGHT);
-        branchInfo.add(branch);
-        branchInfo.add(project);
-        banner.add(branchInfo, BorderLayout.EAST);
-        return banner;
     }
 
     private JPanel createStatisticsRow() {
         JPanel row = new JPanel(new GridLayout(1, 4, 15, 0));
         row.setOpaque(false);
-        String[] labels = {"Total Accounts", "Customers Waiting", "Transactions",
-            "Total Balance (EGP)"};
+        String[] labels = {"Accounts", "Customers Waiting", "Transactions", "Total Money"};
         String[] icons = {"accounts", "queue", "transactions", "money"};
         Color[] colors = {new Color(52, 112, 190), new Color(42, 151, 117),
             new Color(126, 82, 180), new Color(202, 145, 42)};
@@ -357,61 +268,36 @@ public class BankGUI {
     }
 
     private JPanel createBranchStatus() {
-        SurfacePanel card = new SurfacePanel(Color.WHITE, 15, true);
-        card.setLayout(new BorderLayout(16, 0));
-        card.setBorder(BorderFactory.createEmptyBorder(15, 19, 15, 19));
-        JLabel icon = new JLabel(new LineIcon("queue", 20, BLUE));
-        card.add(icon, BorderLayout.WEST);
-        branchDetails = new JLabel();
-        branchDetails.setForeground(TEXT);
-        branchDetails.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        card.add(branchDetails, BorderLayout.CENTER);
-        return card;
-    }
-
-    private JPanel createQuickActions() {
         SurfacePanel card = createCard();
-        card.add(createHeading("Quick Actions", "Frequently used branch operations"),
-                BorderLayout.NORTH);
-        JPanel actions = new JPanel(new GridLayout(0, 1, 0, 10));
-        actions.setOpaque(false);
-        actions.setBorder(BorderFactory.createEmptyBorder(16, 0, 0, 0));
-        actions.add(createActionButton("Open Account", "add", BLUE, this::openAccount));
-        actions.add(createActionButton("Deposit Request", "deposit",
-                new Color(36, 139, 99), () -> joinTellerLine(Request.DEPOSIT)));
-        actions.add(createActionButton("Withdraw Request", "withdraw",
-                new Color(197, 137, 38), () -> joinTellerLine(Request.WITHDRAW)));
-        actions.add(createActionButton("Serve Next Customer", "serve",
-                new Color(112, 75, 165), () -> showResult(bank.serveNext())));
-        card.add(actions, BorderLayout.CENTER);
-        return card;
-    }
-
-    private JPanel createRecentTransactions() {
-        SurfacePanel card = createCard();
-        card.add(createHeading("Recent Transactions", "Latest branch activity"),
-                BorderLayout.NORTH);
-        JTable table = createTable(recentModel);
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getViewport().setBackground(Color.WHITE);
-        JPanel tableHolder = new JPanel(new BorderLayout());
-        tableHolder.setOpaque(false);
-        tableHolder.setBorder(BorderFactory.createEmptyBorder(14, 0, 0, 0));
-        tableHolder.add(scroll, BorderLayout.CENTER);
-        card.add(tableHolder, BorderLayout.CENTER);
+        card.setLayout(new GridLayout(1, 4, 16, 0));
+        card.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+        String[] labels = {"Front Account", "Undo History Size", "Top Transaction",
+            "Reversed Transactions"};
+        for (int i = 0; i < dashboardDetails.length; i++) {
+            JPanel detail = new JPanel(new GridLayout(2, 1, 0, 6));
+            detail.setOpaque(false);
+            JLabel label = new JLabel(labels[i]);
+            label.setForeground(MUTED);
+            label.setFont(new Font("SansSerif", Font.PLAIN, 11));
+            dashboardDetails[i] = new JLabel("None");
+            dashboardDetails[i].setForeground(TEXT);
+            dashboardDetails[i].setFont(new Font("SansSerif", Font.BOLD, 14));
+            detail.add(label);
+            detail.add(dashboardDetails[i]);
+            card.add(detail);
+        }
         return card;
     }
 
     private JPanel createAccountsPage() {
         SurfacePanel card = createCard();
-        card.add(createHeading("Accounts", "Manage the accounts held at this branch"),
+        card.add(createHeading("View Accounts", "Account number, holder name, and balance"),
                 BorderLayout.NORTH);
         JPanel actions = new JPanel(new GridLayout(1, 2, 10, 0));
         actions.setOpaque(false);
         actions.setBorder(BorderFactory.createEmptyBorder(15, 0, 13, 0));
         actions.add(createActionButton("Open Account", "add", BLUE, this::openAccount));
-        actions.add(createActionButton("Close Selected Account", "close",
+        actions.add(createActionButton("Close Account", "close",
                 new Color(91, 109, 133), this::closeSelectedAccount));
         card.add(actions, BorderLayout.CENTER);
         accountTable = createTable(accountModel);
@@ -425,14 +311,14 @@ public class BankGUI {
 
     private JPanel createQueuePage() {
         SurfacePanel card = createCard();
-        card.add(createHeading("Teller Queue", "Waiting requests are served in FIFO order"),
+        card.add(createHeading("Teller Line", "Customers waiting to be served"),
                 BorderLayout.NORTH);
         JPanel actions = new JPanel(new GridLayout(1, 3, 10, 0));
         actions.setOpaque(false);
         actions.setBorder(BorderFactory.createEmptyBorder(15, 0, 13, 0));
-        actions.add(createActionButton("Deposit Request", "deposit",
+        actions.add(createActionButton("Join the Line: Deposit", "deposit",
                 new Color(36, 139, 99), () -> joinTellerLine(Request.DEPOSIT)));
-        actions.add(createActionButton("Withdraw Request", "withdraw",
+        actions.add(createActionButton("Join the Line: Withdraw", "withdraw",
                 new Color(197, 137, 38), () -> joinTellerLine(Request.WITHDRAW)));
         card.add(actions, BorderLayout.CENTER);
         actions.add(createActionButton("Serve Next Customer", "serve", BLUE,
@@ -448,7 +334,7 @@ public class BankGUI {
 
     private JPanel createTransactionsPage() {
         SurfacePanel card = createCard();
-        card.add(createHeading("Transaction History", "Completed and reversed transactions"),
+        card.add(createHeading("Transaction Log", "Completed and reversed transactions"),
                 BorderLayout.NORTH);
         JPanel actions = new JPanel(new GridLayout(1, 1));
         actions.setOpaque(false);
@@ -568,12 +454,9 @@ public class BankGUI {
         }
 
         transactionModel.setRowCount(0);
-        recentModel.setRowCount(0);
         Transaction[] allTransactions = bank.log.toArray();
-        int firstRecent = Math.max(0, allTransactions.length - 5);
         for (int i = 0; i < allTransactions.length; i++) {
             addTransactionRow(transactionModel, allTransactions[i]);
-            if (i >= firstRecent) addTransactionRow(recentModel, allTransactions[i]);
         }
 
         if (statistics[0] != null) {
@@ -582,15 +465,15 @@ public class BankGUI {
             statistics[2].setText(String.valueOf(bank.log.count()));
             statistics[3].setText(String.valueOf(bank.accounts.getTotalMoney()));
         }
-        if (branchDetails != null) {
+        if (dashboardDetails[0] != null) {
             Request next = bank.line.peek();
             Transaction undoTop = bank.undoStack.peek();
-            String nextText = next == null ? "No customer waiting" : "Account "
-                    + next.getAccountNo() + " / " + next.typeName();
-            String undoText = undoTop == null ? "None" : "#" + undoTop.getTransactionNo();
-            branchDetails.setText("Next in line: " + nextText + "     •     Undo history: "
-                    + bank.undoStack.count() + " (top: " + undoText + ")     •     Reversed: "
-                    + bank.log.getReversedCount());
+            dashboardDetails[0].setText(next == null ? "None"
+                    : "Account " + next.getAccountNo());
+            dashboardDetails[1].setText(String.valueOf(bank.undoStack.count()));
+            dashboardDetails[2].setText(undoTop == null ? "None"
+                    : String.valueOf(undoTop.getTransactionNo()));
+            dashboardDetails[3].setText(String.valueOf(bank.log.getReversedCount()));
         }
     }
 
@@ -648,6 +531,15 @@ public class BankGUI {
         if (amount != null) showResult(bank.joinLine(accountNo, type, amount));
     }
 
+    private void chooseTellerRequest() {
+        String[] choices = {"Deposit", "Withdraw"};
+        String choice = (String) JOptionPane.showInputDialog(null, "Choose request type:",
+                "Join the Teller Line", JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
+        if (choice == null) return;
+        int type = choices[0].equals(choice) ? Request.DEPOSIT : Request.WITHDRAW;
+        joinTellerLine(type);
+    }
+
     private void checkBalance() {
         Integer accountNo = askPositiveNumber("Account number:");
         if (accountNo == null) return;
@@ -668,7 +560,7 @@ public class BankGUI {
 
         NavigationButton searchNavigation = transactionSearchNavigation == null
                 ? activeNavigation : transactionSearchNavigation;
-        showPage("transactions", "Transaction History", "Bank Branch / Transactions",
+        showPage("transactions", "Transaction Log", "Customer Menu / Find Transaction",
                 searchNavigation);
         transactionModel.setRowCount(0);
         if (choices[0].equals(choice)) {
@@ -801,26 +693,6 @@ public class BankGUI {
             g.setColor(BORDER);
             g.setStroke(new BasicStroke(1f));
             g.drawRoundRect(0, 0, getWidth() - 3, getHeight() - 6, radius, radius);
-            g.dispose();
-            super.paintComponent(graphics);
-        }
-    }
-
-    private static class GradientPanel extends JPanel {
-        GradientPanel() {
-            setOpaque(false);
-        }
-
-        @Override
-        protected void paintComponent(Graphics graphics) {
-            Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(new Color(18, 33, 57, 20));
-            g.fillRoundRect(1, 5, getWidth() - 3, getHeight() - 6, 20, 20);
-            g.setClip(new RoundRectangle2D.Float(0, 0, getWidth() - 3, getHeight() - 7, 20, 20));
-            g.setPaint(new GradientPaint(0, 0, new Color(12, 27, 49), getWidth(),
-                    getHeight(), new Color(28, 62, 104)));
-            g.fillRect(0, 0, getWidth(), getHeight());
             g.dispose();
             super.paintComponent(graphics);
         }
