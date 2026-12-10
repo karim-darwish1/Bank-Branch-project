@@ -162,15 +162,9 @@ public class BankGUI {
     }
 
     private JPanel createMainArea() {
-        JScrollPane scroll = new JScrollPane(pages);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getViewport().setBackground(PAGE_BACKGROUND);
-        scroll.getVerticalScrollBar().setUnitIncrement(18);
-        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-
         JPanel main = new JPanel(new BorderLayout());
         main.setBackground(PAGE_BACKGROUND);
-        main.add(scroll, BorderLayout.CENTER);
+        main.add(pages, BorderLayout.CENTER);
         return main;
     }
 
@@ -303,28 +297,24 @@ public class BankGUI {
 
     private JPanel createAccountsPage() {
         SurfacePanel card = createCard();
-        card.add(createHeading("View Accounts", "Account number, holder name, and balance"),
-                BorderLayout.NORTH);
         JPanel actions = new JPanel(new GridLayout(1, 2, 10, 0));
         actions.setOpaque(false);
         actions.setBorder(BorderFactory.createEmptyBorder(15, 0, 13, 0));
         actions.add(createActionButton("Open Account", "add", BLUE, this::openAccount));
         actions.add(createActionButton("Close Account", "close",
                 new Color(91, 109, 133), this::closeSelectedAccount));
-        card.add(actions, BorderLayout.CENTER);
+        card.add(createTopArea("View Accounts", "Account number, holder name, and balance", actions),
+                BorderLayout.NORTH);
         accountTable = createTable(accountModel);
-        JScrollPane tableScroll = createTableScroll(accountTable);
-        card.add(tableScroll, BorderLayout.SOUTH);
+        card.add(createTableScroll(accountTable), BorderLayout.CENTER);
 
         JPanel page = createPagePanel();
-        page.add(card);
+        page.add(card, BorderLayout.CENTER);
         return page;
     }
 
     private JPanel createQueuePage() {
         SurfacePanel card = createCard();
-        card.add(createHeading("Teller Line", "Customers waiting to be served"),
-                BorderLayout.NORTH);
         JPanel actions = new JPanel(new GridLayout(1, 3, 10, 0));
         actions.setOpaque(false);
         actions.setBorder(BorderFactory.createEmptyBorder(15, 0, 13, 0));
@@ -332,33 +322,42 @@ public class BankGUI {
                 new Color(36, 139, 99), () -> joinTellerLine(Request.DEPOSIT)));
         actions.add(createActionButton("Join the Line: Withdraw", "withdraw",
                 new Color(197, 137, 38), () -> joinTellerLine(Request.WITHDRAW)));
-        card.add(actions, BorderLayout.CENTER);
         actions.add(createActionButton("Serve Next Customer", "serve", BLUE,
                 () -> showResult(bank.serveNext())));
         JTable table = createTable(queueModel);
         table.setAutoCreateRowSorter(false);
-        card.add(createTableScroll(table), BorderLayout.SOUTH);
+        card.add(createTopArea("Teller Line", "Customers waiting to be served", actions),
+                BorderLayout.NORTH);
+        card.add(createTableScroll(table), BorderLayout.CENTER);
 
         JPanel page = createPagePanel();
-        page.add(card);
+        page.add(card, BorderLayout.CENTER);
         return page;
     }
 
     private JPanel createTransactionsPage() {
         SurfacePanel card = createCard();
-        card.add(createHeading("Transaction Log", "Completed and reversed transactions"),
-                BorderLayout.NORTH);
         JPanel actions = new JPanel(new GridLayout(1, 1));
         actions.setOpaque(false);
         actions.setBorder(BorderFactory.createEmptyBorder(15, 0, 13, 0));
         actions.add(createActionButton("Find Transaction", "search", BLUE,
                 this::findTransaction));
-        card.add(actions, BorderLayout.CENTER);
-        card.add(createTableScroll(createTable(transactionModel)), BorderLayout.SOUTH);
+        card.add(createTopArea("Transaction Log", "Completed and reversed transactions", actions),
+                BorderLayout.NORTH);
+        card.add(createTableScroll(createTable(transactionModel)), BorderLayout.CENTER);
 
         JPanel page = createPagePanel();
-        page.add(card);
+        page.add(card, BorderLayout.CENTER);
         return page;
+    }
+
+    /** Heading above the action buttons, so the buttons keep their normal height. */
+    private JPanel createTopArea(String title, String subtitle, JPanel actions) {
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(createHeading(title, subtitle), BorderLayout.NORTH);
+        top.add(actions, BorderLayout.CENTER);
+        return top;
     }
 
     private JPanel createPagePanel() {
@@ -399,7 +398,7 @@ public class BankGUI {
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(BorderFactory.createLineBorder(BORDER));
         scroll.getViewport().setBackground(Color.WHITE);
-        scroll.setPreferredSize(new Dimension(700, 420));
+        scroll.setPreferredSize(new Dimension(700, 300));
         return scroll;
     }
 
@@ -421,8 +420,15 @@ public class BankGUI {
         table.getTableHeader().setBackground(new Color(249, 250, 252));
         table.setFillsViewportHeight(true);
 
-        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer();
-        renderer.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 8));
+        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable source, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(source, value, selected, focused, row, column);
+                setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 8));
+                return this;
+            }
+        };
         for (int i = 0; i < table.getColumnCount(); i++) {
             table.getColumnModel().getColumn(i).setCellRenderer(renderer);
         }
@@ -602,7 +608,9 @@ public class BankGUI {
             kind = MessageKind.SUCCESS;
         } else if (lowerMessage.contains("not found") || lowerMessage.contains("invalid name") || lowerMessage.contains("insufficient")
                 || lowerMessage.contains("full") || lowerMessage.contains("nothing to undo")
-                || lowerMessage.contains("balance is not zero")) {
+                || lowerMessage.contains("balance is not zero")
+                || lowerMessage.contains("waiting in the line")
+                || lowerMessage.contains("can be undone")) {
             kind = MessageKind.WARNING;
         }
         showMessage("Bank Branch System", message, kind);
@@ -654,9 +662,12 @@ public class BankGUI {
         badge.setBackground(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 22));
         badge.setHorizontalAlignment(SwingConstants.CENTER);
         badge.setPreferredSize(new Dimension(48, 48));
-        body.add(badge, BorderLayout.WEST);
+        JPanel badgeHolder = new JPanel(new BorderLayout());
+        badgeHolder.setOpaque(false);
+        badgeHolder.add(badge, BorderLayout.NORTH);
+        body.add(badgeHolder, BorderLayout.WEST);
         JLabel messageLabel = new JLabel("<html><div style='width:300px'>"
-                + escapeHtml(message).replace("\n", "<br>") + "</div></html>");
+                + escapeHtml(message).replace(" | ", "<br>").replace("\n", "<br>") + "</div></html>");
         messageLabel.setForeground(TEXT);
         messageLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
         body.add(messageLabel, BorderLayout.CENTER);
@@ -876,8 +887,8 @@ public class BankGUI {
         }
 
         private void drawAdd(Graphics2D g) {
-            g.drawOval(3, 3, 13, 13); g.drawLine(16, 16, 22, 22);
-            g.drawLine(9, 6, 9, 13); g.drawLine(6, 9, 13, 9);
+            g.drawOval(3, 3, 18, 18);
+            g.drawLine(12, 7, 12, 17); g.drawLine(7, 12, 17, 12);
         }
 
         private void drawClose(Graphics2D g) {
@@ -930,4 +941,3 @@ public class BankGUI {
         }
     }
 }
-
