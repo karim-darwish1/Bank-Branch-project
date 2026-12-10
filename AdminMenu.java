@@ -22,9 +22,8 @@ public class AdminMenu {
             System.out.print("Holder name: ");
             System.out.println(bank.openAccount(Input.readName()));
             if (Input.isEndOfInput()) return;
-            System.out.print("Open another account? (1 yes / 0 no): ");
-            again = Input.readInt();
-            if (again != 0 && again != 1) { System.out.println("Invalid choice"); again = 0; }
+            again = Input.readChoice("Open another account? (1 yes / 0 no): ", 1, 0);
+            if (Input.isEndOfInput()) return;
         }
     }
     private static void closeAccounts(Bank bank) {
@@ -34,9 +33,8 @@ public class AdminMenu {
             int number = Input.readPositiveInt();
             System.out.println(number < 0 ? "Invalid account number" : bank.closeAccount(number));
             if (Input.isEndOfInput()) return;
-            System.out.print("Close another account? (1 yes / 0 no): ");
-            again = Input.readInt();
-            if (again != 0 && again != 1) { System.out.println("Invalid choice"); again = 0; }
+            again = Input.readChoice("Close another account? (1 yes / 0 no): ", 1, 0);
+            if (Input.isEndOfInput()) return;
         }
     }
 }
